@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<title>Puzzle Cafea ☕</title>
+
+<style>
+  body {
+    margin: 0;
+    height: 100vh;
+    background: linear-gradient(135deg, #f5e6d3, #d7b899);
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+
+  h2 {
+    color: #5a3e2b;
+    margin-top: 20px;
+  }
+
+  /* ZONA DE SUS (PUZZLE) */
+  #board {
+    width: 240px;
+    height: 240px;
+    display: grid;
+    grid-template-columns: repeat(3, 80px);
+    grid-template-rows: repeat(3, 80px);
+    gap: 2px;
+    margin-top: 20px;
+    border: 3px dashed #8b5e3c;
+    padding: 5px;
+    border-radius: 10px;
+  }
+
+  /* PIESE */
+  #pieces {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px;
+    width: 100%;
+  }
+
+  .piece {
+    width: 80px;
+    height: 80px;
+    background-image: url("https://upload.wikimedia.org/wikipedia/commons/4/45/A_small_cup_of_coffee.JPG");
+    background-size: 240px 240px;
+    border-radius: 6px;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  /* MESAJ FINAL */
+  #message {
+    display: none;
+    text-align: center;
+    color: #5a3e2b;
+  }
+
+  #message h1 {
+    font-size: 2em;
+  }
+
+  #message p {
+    font-size: 1.3em;
+  }
+</style>
+</head>
+
+<body>
+
+<h2>Completează cafeaua ☕</h2>
+
+<div id="board"></div>
+
+<div id="pieces"></div>
+
+<div id="message">
+  <h1>☕ Perfect!</h1>
+  <p>La cafea când? 😏</p>
+</div>
+
+<script>
+const board = document.getElementById("board");
+const piecesContainer = document.getElementById("pieces");
+
+let positions = [];
+let correctOrder = [];
+
+// generăm 9 piese (3x3)
+for (let y = 0; y < 3; y++) {
+  for (let x = 0; x < 3; x++) {
+    correctOrder.push(`${x}-${y}`);
+  }
+}
+
+// shuffle
+let shuffled = [...correctOrder].sort(() => Math.random() - 0.5);
+
+// creează board slots
+correctOrder.forEach((pos, index) => {
+  let slot = document.createElement("div");
+  slot.dataset.correct = pos;
+  slot.ondragover = e => e.preventDefault();
+
+  slot.ondrop = e => {
+    let id = e.dataTransfer.getData("text");
+    let piece = document.getElementById(id);
+
+    if (!slot.hasChildNodes()) {
+      slot.appendChild(piece);
+      checkWin();
+    }
+  };
+
+  board.appendChild(slot);
+});
+
+// creează piesele jos
+shuffled.forEach((pos, i) => {
+  let piece = document.createElement("div");
+  piece.classList.add("piece");
+  piece.id = "p" + i;
+  piece.draggable = true;
+
+  let [x, y] = pos.split("-");
+  piece.style.backgroundPosition = `${-x * 80}px ${-y * 80}px`;
+
+  piece.addEventListener("dragstart", e => {
+    e.dataTransfer.setData("text", piece.id);
+  });
+
+  // suport touch (telefon)
+  let offsetX, offsetY;
+
+  piece.addEventListener("touchstart", e => {
+    let touch = e.touches[0];
+    offsetX = touch.clientX;
+    offsetY = touch.clientY;
+    piece.style.position = "absolute";
+  });
+
+  piece.addEventListener("touchmove", e => {
+    let touch = e.touches[0];
+    piece.style.left = touch.clientX - 40 + "px";
+    piece.style.top = touch.clientY - 40 + "px";
+  });
+
+  piece.addEventListener("touchend", e => {
+    piece.style.position = "static";
+  });
+
+  piecesContainer.appendChild(piece);
+});
+
+function checkWin() {
+  let slots = board.children;
+  let win = true;
+
+  for (let i = 0; i < slots.length; i++) {
+    if (!slots[i].hasChildNodes()) {
+      win = false;
+      break;
+    }
+  }
+
+  if (win) {
+    setTimeout(() => {
+      board.style.display = "none";
+      piecesContainer.style.display = "none";
+      document.querySelector("h2").style.display = "none";
+      document.getElementById("message").style.display = "block";
+    }, 500);
+  }
+}
+</script>
+
+</body>
+</html>
